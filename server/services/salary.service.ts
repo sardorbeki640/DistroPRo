@@ -436,7 +436,7 @@ export class SalaryService {
       const amount = Math.round(earned * attendance.percent / 100);
       deductionAmount += amount;
       deductionBreakdown.push({
-        description: `Intizom jarimasi ${attendance.percent}% (oylikdan ${earned.toLocaleString('ru-RU')} so‘m): ${attendance.items.map(o => `${o.date.slice(8)}.${o.date.slice(5, 7)} ${(o.label || VIOLATION_LABEL[o.type] || o.type.replace(/_/g, ' ')).toLowerCase()}${o.minutes ? ` ${o.minutes} daq` : ''} ${o.percent}%`).join('; ')}`,
+        description: `Intizom jarimasi ${attendance.percent}% (oylikdan ${earned.toLocaleString('ru-RU')} so‘m): ${attendance.items.map((o: any) => `${o.date.slice(8)}.${o.date.slice(5, 7)} ${(o.label || VIOLATION_LABEL[o.type] || o.type.replace(/_/g, ' ')).toLowerCase()}${o.minutes ? ` ${o.minutes} daq` : ''} ${o.percent}%`).join('; ')}`,
         amount,
         reason: 'Kompaniya qoidalari bo‘yicha'
       });
