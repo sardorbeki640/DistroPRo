@@ -21,9 +21,9 @@ export const DEFAULT_RULES: DisciplineRule[] = [
 ];
 export const DEFAULT_GROUPS: WorkGroup[] = [
   { id: 'grp-sklad', name: 'Sklad / dostavchiklar', start_from: '07:30', start_to: '10:00', end: '18:00', workdays: [1, 2, 3, 4, 5, 6], source: 'FACE_ID' },
-  { id: 'grp-agent', name: 'Agentlar', start_from: '08:00', start_to: '09:30', end: '18:00', workdays: [1, 2, 3, 4, 5, 6], source: 'SALESDOC_VISIT' }
-];
-export const VIOLATION_LABEL: Record<ViolationType, string> = { LATE: 'Kech qolish', ABSENT: 'Ishga chiqmaslik', NASIYA_MISUSE: 'Nasiya pulini ishlatish', TASK_LATE: 'Vazifa bajarilmadi', OTHER: 'Boshqa' };
+  { id: 'grp-agent', name: 'Agentlar', start_from: '08:00', start_to: '09:30', end: '18:00', workdays: [1, 2, 3, 4, 5, 6], source: 'SALESDOC_VISIT' }];
+export const VIOLATION_LABEL: Record<string, string> = { LATE: 'Kech qolish', ABSENT: 'Ishga chiqmaslik', NASIYA_MISUSE: 'Nasiya pulini ishlatish', TASK_LATE: 'Vazifa bajarilmadi', OTHER: 'Boshqa' };
+export const violationLabel = (type: string, rules: DisciplineRule[] = []) => rules.find(r => r.type === type)?.label || VIOLATION_LABEL[type] || type.replace(/_/g, ' ');
 
 /** How an employee's day is judged: start deadline (late after start + grace), end, workdays and where the start comes from. */
 type Plan = WorkSchedule & { source: StartSource; group: WorkGroup | null };
@@ -120,7 +120,7 @@ export class AttendanceService {
     }
     if (input.rules) {
       next.rules = input.rules.map(r => {
-        if (!VIOLATION_LABEL[r.type]) throw new Error('Qoida turi noto‘g‘ri.');
+        if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(String(r.type || '').trim())) throw new Error('Qoida turi noto‘g‘ri.');
         const pct = (v: any, what: string) => { const n = Number(v); if (!(n >= 0 && n <= 100)) throw new Error(`${r.label || r.type}: ${what} 0–100% oralig‘ida bo‘lsin.`); return Math.round(n * 100) / 100; };
         // Every occurrence costs `percent`; the old step fields are kept as 0 (no longer used).
         const percent = pct(r.percent, 'foiz');
