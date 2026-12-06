@@ -189,7 +189,7 @@ export class AttendanceService {
         for (const [date, start] of Object.entries(entries || {})) {
           const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(`${date}T12:00:00Z`) : NaN;
           if (!Number.isFinite(parsedDate) || new Date(parsedDate).toISOString().slice(0, 10) !== date) throw new Error(`${employee.full_name}: kunlik o‘zgarish sanasi noto‘g‘ri.`);
-          if (start && !/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) throw new Error(`${employee.full_name}: kunlik boshlanish vaqti noto‘g‘ri.`);
+          if (start && !/^([01]\d|2[0-3]):[0-5]\d$/.test(start)) throw new Error(`${employee?.full_name || employeeId}: kunlik boshlanish vaqti noto‘g‘ri.`);
           if (start) dates[date] = start;
         }
         if (Object.keys(dates).length) starts[employeeId] = dates;
