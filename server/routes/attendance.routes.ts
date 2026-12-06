@@ -149,7 +149,7 @@ router.get('/violations', requireAuth, requirePermission('employee', 'view'), (r
 });
 router.post('/violations', requireAuth, requirePermission('employee', 'update'), requireOwner, async (req, res, next) => {
   try {
-    const body = z.object({ employee_id: z.string(), date, type: z.enum(['LATE', 'ABSENT', 'NASIYA_MISUSE', 'TASK_LATE', 'OTHER']), note: z.string().max(300) }).parse(req.body);
+    const body = z.object({ employee_id: z.string(), date, type: z.string().min(1).max(64).regex(/^[A-Z][A-Z0-9_]*$/), note: z.string().max(300) }).parse(req.body);
     const violation = AttendanceService.addViolation(req.user!.companyId, body, who(req));
     await db.flushTurso();
     res.status(201).json({ success: true, violation });
