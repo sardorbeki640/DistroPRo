@@ -949,7 +949,7 @@ export type WorkSchedule = { start: string; end: string; grace_minutes: number; 
 export type StartSource = 'FACE_ID' | 'SALESDOC_VISIT' | 'TELEGRAM_VIDEO';
 export interface WorkGroup { id: string; name: string; start_from: string; start_to: string; end: string; workdays: number[]; source: StartSource }
 
-export type ViolationType = 'LATE' | 'ABSENT' | 'NASIYA_MISUSE' | 'TASK_LATE' | 'OTHER';
+export type ViolationType = string;
 
 /**
  * A discipline rule: each occurrence in a month costs `percent` of that month's earned salary, and they add up.
