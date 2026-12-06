@@ -159,7 +159,7 @@ export class AttendanceService {
       for (const [employeeId, rawChatId] of Object.entries(input.checkin_employee_groups)) {
         const employee = db.findById('employees', employeeId);
         const chatId = String(rawChatId || '').trim();
-        if (chatId && (!employee || employee.company_id !== company_id || employee.status === 'INACTIVE')) throw new Error('Telegram video guruhi faqat faol xodimga biriktiriladi.');
+        if (chatId && (!employee || employee.company_id !== company_id || employee?.status === 'INACTIVE')) throw new Error('Telegram video guruhi faqat faol xodimga biriktiriladi.');
         if (!chatId) continue;
         if (!/^-(?:100)?\d{5,}$/.test(chatId)) throw new Error(`${employee.full_name}: Telegram guruh IDsi -100… shaklida bo‘lishi kerak.`);
         if (assignedChats.has(chatId)) throw new Error('Har bir xodim/agentning alohida Telegram guruh IDsi bo‘lishi kerak. Umumiy guruhni ish guruhi sozlamasida biriktiring.');
