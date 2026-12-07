@@ -566,7 +566,7 @@ export class AttendanceService {
           const row = byKey.get(`${r.employee_id}|${o.date}`);
           if (!row) continue;
           row.penalty_percent = Math.round((row.penalty_percent + o.percent) * 100) / 100;
-          row.violations.push(VIOLATION_LABEL[o.type]);
+          row.violations.push(violationLabel(o.type, s.rules || []));
         }
       }
     } else {
@@ -675,7 +675,7 @@ export class AttendanceService {
           let total = 0;
           const isRuleMode = s.penalty.mode === 'RULES';
           const entries = isRuleMode
-            ? this.occurrences(s.company_id, employee_id, month, s).map(o => ({ ...o, fine: o.percent, running: 0, label: (s.rules || []).find(r => r.type === o.type)?.label || VIOLATION_LABEL[o.type], detail: o.minutes ? `${o.minutes} daqiqa kech` : o.note || '', automatic: o.source !== 'MANUAL' }))
+            ? this.occurrences(s.company_id, employee_id, month, s).map(o => ({ ...o, fine: o.percent, running: 0, label: (s.rules || []).find(r => r.type === o.type)?.label || violationLabel(o.type, s.rules || []), detail: o.minutes ? `${o.minutes} daqiqa kech` : o.note || '', automatic: o.source !== 'MANUAL' }))
             : this.report(s.company_id, `${month}-01`, new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10), employee_id).filter(o => o.penalty > 0).map(o => ({ date: o.date, type: o.late_minutes ? 'LATE' as const : 'ABSENT' as const, id: undefined, fine: o.penalty, running: 0, label: o.violations?.join(', ') || 'Davomat jarimasi', detail: o.late_minutes ? `${o.late_minutes} daqiqa kech` : 'Davomat qoidasi', automatic: true }));
           for (const o of entries) {
             if (o.type === 'ABSENT' && o.date >= today) continue;
@@ -799,7 +799,7 @@ export class AttendanceService {
     const tracked = new Set([...this.tracked(company_id, s).map(t => t.employee_id), ...db.find('discipline_violations', v => v.company_id === company_id && v.date.startsWith(month)).map(v => v.employee_id)]);
     const out: any[] = [];
     for (const id of tracked) {
-      for (const o of this.occurrences(company_id, id, month, s)) out.push({ ...o, employee_id: id, employee_name: names.get(id) || id, label: VIOLATION_LABEL[o.type] });
+      for (const o of this.occurrences(company_id, id, month, s)) out.push({ ...o, employee_id: id, employee_name: names.get(id) || id, label: violationLabel(o.type, s.rules || []) });
     }
     return out.sort((a, b) => b.date.localeCompare(a.date));
   }
@@ -921,7 +921,7 @@ export class AttendanceService {
       today: this.dayFor(s, employee.id, today),
       events: this.events(company_id, { from: today, to: today, employee_id: employee.id }),
       // The employee sees their own violations of the month and what they cost (transparency, fewer disputes).
-      month_violations: s.penalty.mode === 'RULES' ? this.occurrences(company_id, employee.id, month, s).map(o => ({ date: o.date, label: VIOLATION_LABEL[o.type], percent: o.percent, note: o.note || null, minutes: o.minutes || null })) : []
+      month_violations: s.penalty.mode === 'RULES' ? this.occurrences(company_id, employee.id, month, s).map(o => ({ date: o.date, label: violationLabel(o.type, s.rules || []), percent: o.percent, note: o.note || null, minutes: o.minutes || null })) : []
     };
   }
 }
