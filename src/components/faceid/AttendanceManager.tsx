@@ -614,9 +614,9 @@ const SettingsTab: React.FC<{ employees: any[]; onError: (e: string) => void; on
     try {
       const r = await api.attendance.saveSettings({
         groups: groups.map(g => ({ ...g, end: g.end || '18:00' })),
-        employee_groups: s.employee_groups || {}, employee_methods: s.employee_methods || {},
-        checkin_employee_groups: Object.fromEntries(Object.entries(s.checkin_employee_groups || {}).filter(([employeeId, chatId]) => employees.some(e => e.id === employeeId && e.status !== 'INACTIVE') && !!chatId)), employee_start_times: s.employee_start_times || {},
-        employee_day_start_times: s.employee_day_start_times || {}, agent_links: s.agent_links || {}
+        employee_groups: Object.fromEntries(Object.entries(s.employee_groups || {}).filter(([id, value]) => employees.some(e => e.id === id && e.status !== 'INACTIVE') && !!value)), employee_methods: Object.fromEntries(Object.entries(s.employee_methods || {}).filter(([id, value]) => employees.some(e => e.id === id && e.status !== 'INACTIVE') && !!value)),
+        checkin_employee_groups: Object.fromEntries(Object.entries(s.checkin_employee_groups || {}).filter(([employeeId, chatId]) => employees.some(e => e.id === employeeId && e.status !== 'INACTIVE') && !!chatId)), employee_start_times: Object.fromEntries(Object.entries(s.employee_start_times || {}).filter(([id, value]) => employees.some(e => e.id === id && e.status !== 'INACTIVE') && !!value)),
+        employee_day_start_times: Object.fromEntries(Object.entries(s.employee_day_start_times || {}).filter(([id, entries]) => employees.some(e => e.id === id && e.status !== 'INACTIVE') && Object.keys(entries || {}).length)), agent_links: s.agent_links || {}
       });
       setS(r.settings); onFlash('Ish guruhlari va agent vaqtlari saqlandi.');
     } catch (e: any) { onError(e.message); } finally { setWorkBusy(false); }
