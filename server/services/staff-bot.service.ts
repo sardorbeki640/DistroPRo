@@ -37,6 +37,7 @@ const toMinutes = (hhmm: string) => { const [h, m] = hhmm.split(':').map(Number)
 export type StaffKey = { employee_id?: string | null; user_id?: string | null };
 
 export class StaffBotService {
+  private static pollRequests = new Map<string, Promise<number>>();
   /** The company's bot that sends personal reminders (one per company), if any. */
   static personalBot(company_id: string): NotificationChannel | null {
     return db.findOne('notification_channels', c => c.company_id === company_id && c.channel_type === 'TELEGRAM' && c.is_active && c.config?.personal === true && !!c.config?.bot_token) || null;
@@ -269,6 +270,14 @@ export class StaffBotService {
    * Chats seen are remembered on the bot so "Chatni topish" still finds them.
    */
   static async pollUpdates(bot: NotificationChannel) {
+    const active = this.pollRequests.get(bot.id);
+    if (active) return active;
+    const request = this.pollUpdatesNow(bot).finally(() => this.pollRequests.delete(bot.id));
+    this.pollRequests.set(bot.id, request);
+    return request;
+  }
+
+  private static async pollUpdatesNow(bot: NotificationChannel) {
     const retryAt = Date.parse(String(bot.config.poll_retry_after || ''));
     if (Number.isFinite(retryAt) && retryAt > Date.now()) return 0;
     const offset = Number(bot.config.update_offset || 0);
@@ -425,6 +434,17 @@ export class StaffBotService {
       return { id: e.id, name: e.full_name, position: e.position, telegram_user_id: e.telegram_user_id || null, telegram_name: e.telegram_name || null, bot_linked: !!link?.chat_id && !link.blocked_at };
     }).sort((a, b) => a.name.localeCompare(b.name));
     return { bot_username: bot?.config?.bot_username || null, checkin_group: Object.keys(attendance.checkin_groups || {}).length > 0 || Object.keys(attendance.checkin_employee_groups || {}).length > 0 || !!bot?.config?.checkin_chat_id, senders, employees, polling_error: bot?.config?.poll_error || null, last_poll_at: bot?.config?.last_poll_at || null, last_update: bot?.config?.last_update || null, poller_enabled: (process.env.DISABLE_BOTS !== '1' || process.env.ENABLE_TELEGRAM_POLLING === '1') && process.env.NODE_ENV !== 'test' };
+  }
+
+  /** Manually fetch Telegram updates so the admin's refresh button can discover recent group messages immediately. */
+  static async refreshTelegramAccounts(company_id: string) {
+    const bot = this.attendanceBot(company_id);
+    if (!bot?.config?.bot_token) throw new Error('Telegram bot tokeni sozlanmagan.');
+    if ((process.env.DISABLE_BOTS === '1' && process.env.ENABLE_TELEGRAM_POLLING !== '1') || process.env.NODE_ENV === 'test') {
+      throw new Error('Bu serverda Telegram xabarlarini olish o‘chirilgan.');
+    }
+    await this.pollUpdates(bot);
+    return this.telegramAccounts(company_id);
   }
 
   /**

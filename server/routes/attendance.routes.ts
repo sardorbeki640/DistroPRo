@@ -88,6 +88,9 @@ router.post('/sheets/test', requireAuth, requirePermission('employee', 'update')
 router.get('/telegram-accounts', requireAuth, requirePermission('employee', 'update'), (req, res, next) => {
   try { res.json({ success: true, ...StaffBotService.telegramAccounts(req.user!.companyId) }); } catch (e) { next(e); }
 });
+router.post('/telegram-accounts/refresh', requireAuth, requirePermission('employee', 'update'), async (req, res, next) => {
+  try { res.json({ success: true, ...await StaffBotService.refreshTelegramAccounts(req.user!.companyId) }); } catch (e) { next(e); }
+});
 router.put('/telegram-accounts', requireAuth, requirePermission('employee', 'update'), requireOwner, (req, res, next) => {
   try {
     const body = z.object({ employee_id: z.string().max(80), telegram_user_id: z.string().max(30).nullable() }).parse(req.body);

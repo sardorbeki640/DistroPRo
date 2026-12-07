@@ -376,6 +376,7 @@ export const api = {
     saveSheets: (s: { enabled: boolean; url: string }): Promise<any> => fetchApi('/api/attendance/sheets', { method: 'PUT', body: JSON.stringify(s) }),
     testSheets: (): Promise<{ message: string }> => fetchApi('/api/attendance/sheets/test', { method: 'POST' }),
     telegramAccounts: (): Promise<TelegramAccountsView> => fetchApi('/api/attendance/telegram-accounts'),
+    refreshTelegramAccounts: (): Promise<TelegramAccountsView> => fetchApi('/api/attendance/telegram-accounts/refresh', { method: 'POST' }),
     assignTelegram: (employee_id: string, telegram_user_id: string | null): Promise<TelegramAccountsView & { counted: number }> =>
       fetchApi('/api/attendance/telegram-accounts', { method: 'PUT', body: JSON.stringify({ employee_id, telegram_user_id }) }),
     penaltyPosts: (): Promise<PenaltyPostsView> => fetchApi('/api/attendance/penalty-posts'),

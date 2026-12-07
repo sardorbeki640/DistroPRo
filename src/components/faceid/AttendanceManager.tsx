@@ -449,6 +449,14 @@ const TelegramAccountsCard: React.FC<{ onError: (e: string) => void; onFlash: (t
   const load = () => api.attendance.telegramAccounts().then(r => { setV(r); setIds(Object.fromEntries(r.employees.map(e => [e.id, e.telegram_user_id || '']))); }).catch(e => onError(e.message));
   useEffect(() => { load(); }, []);
   if (!v) return null;
+  const refresh = async () => {
+    setBusy(true);
+    try {
+      const r = await api.attendance.refreshTelegramAccounts();
+      setV(r); setIds(Object.fromEntries(r.employees.map(e => [e.id, e.telegram_user_id || ''])));
+      onFlash('Telegram guruhlari va yangi yuboruvchilar yangilandi.');
+    } catch (e: any) { onError(e.message); } finally { setBusy(false); }
+  };
   const assign = async (employee_id: string, tg: string | null) => {
     setBusy(true);
     try {
@@ -471,7 +479,7 @@ const TelegramAccountsCard: React.FC<{ onError: (e: string) => void; onFlash: (t
       <div className="rounded-xl bg-violet-50/60 p-3">
         <div className="flex items-center justify-between">
           <p className="font-semibold">Guruhda video tashlagan, hali biriktirilmaganlar</p>
-          <button onClick={load} className="rounded-lg border border-neutral-300 bg-white px-2 py-0.5 font-semibold hover:bg-neutral-50">Yangilash</button>
+          <button disabled={busy} onClick={refresh} className="rounded-lg border border-neutral-300 bg-white px-2 py-0.5 font-semibold hover:bg-neutral-50 disabled:opacity-50">{busy ? 'Yangilanmoqda…' : 'Yangilash'}</button>
         </div>
         {!v.senders.length && <p className="mt-1 text-[11px] text-neutral-500">Hozircha yo‘q. Dostavchi guruhga dumaloq video tashlasa, shu yerda ismi chiqadi.</p>}
         {v.senders.map(s => (
