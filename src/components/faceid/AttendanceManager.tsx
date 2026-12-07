@@ -200,7 +200,7 @@ const ViolationsTab: React.FC<{ employees: any[]; isAdmin: boolean; onError: (e:
           <option value="">Xodim…</option>
           {employees.filter(e => e.status !== 'INACTIVE').map(e => <option key={e.id} value={e.id}>{e.full_name}</option>)}
         </select>
-        <select className={input} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{manualTypeOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select required className={input} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{manualTypeOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <input type="date" className={input} value={form.date} max={localToday()} onChange={e => setForm({ ...form, date: e.target.value })} />
         <input required className={`${input} md:col-span-2`} placeholder="Nima bo‘ldi (masalan: 300 000 so‘m nasiya pulini so‘ramay ishlatdi)" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
         <button className="rounded-lg bg-rose-600 px-3 py-2 font-bold text-white hover:bg-rose-700 md:col-span-6 md:justify-self-end"><Plus className="mr-1 inline h-3.5 w-3.5" />Qoidabuzarlikni yozish</button>

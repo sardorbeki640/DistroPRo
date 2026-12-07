@@ -119,12 +119,18 @@ export class AttendanceService {
       if (p.mode === 'RULES' && current.penalty.mode !== 'RULES') (next as any).rules_since = businessToday();
     }
     if (input.rules) {
+      const seenRuleTypes = new Set<string>();
       next.rules = input.rules.map(r => {
-        if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(String(r.type || '').trim())) throw new Error('Qoida turi noto‘g‘ri.');
+        const type = String(r.type || '').trim();
+        if (!/^[A-Z][A-Z0-9_]{0,63}$/.test(type)) throw new Error('Qoida turi noto‘g‘ri.');
+        if (seenRuleTypes.has(type)) throw new Error('Jarima turi takrorlangan.');
+        seenRuleTypes.add(type);
         const pct = (v: any, what: string) => { const n = Number(v); if (!(n >= 0 && n <= 100)) throw new Error(`${r.label || r.type}: ${what} 0–100% oralig‘ida bo‘lsin.`); return Math.round(n * 100) / 100; };
         // Every occurrence costs `percent`; the old step fields are kept as 0 (no longer used).
         const percent = pct(r.percent, 'foiz');
-        return { type: r.type, label: String(r.label || VIOLATION_LABEL[r.type]).trim().slice(0, 120), percent, threshold: 0, percent_after: percent, active: !!r.active, excuses_allowed: !!r.excuses_allowed };
+        const label = String(r.label || '').trim().slice(0, 120);
+        if (!label) throw new Error('Jarima turining nomini kiriting.');
+        return { type, label, percent, threshold: 0, percent_after: percent, active: !!r.active, excuses_allowed: !!r.excuses_allowed };
       });
     }
     if (input.groups) {
@@ -157,11 +163,13 @@ export class AttendanceService {
       const mappings: Record<string, string> = {};
       const assignedChats = new Set<string>();
       for (const [employeeId, rawChatId] of Object.entries(input.checkin_employee_groups)) {
-        const employee = db.findById('employees', employeeId);
         const chatId = String(rawChatId || '').trim();
-        if (chatId && (!employee || employee.company_id !== company_id || (employee && employee.status === 'INACTIVE'))) throw new Error('Telegram video guruhi faqat faol xodimga biriktiriladi.');
+        // Empty controls should not make an old, inactive employee mapping block a save.
         if (!chatId) continue;
-        if (!/^-(?:100)?\d{5,}$/.test(chatId)) throw new Error(`${employee?.full_name || employeeId}: Telegram guruh IDsi -100… shaklida bo‘lishi kerak.`);
+        const employee = db.findById('employees', employeeId);
+        if (!employee) throw new Error('Telegram video guruhi faqat faol xodimga biriktiriladi.');
+        if (employee.company_id !== company_id || employee.status === 'INACTIVE') throw new Error('Telegram video guruhi faqat faol xodimga biriktiriladi.');
+        if (!/^-(?:100)?\d{5,}$/.test(chatId)) throw new Error(`${employee.full_name}: Telegram guruh IDsi -100… shaklida bo‘lishi kerak.`);
         if (assignedChats.has(chatId)) throw new Error('Har bir xodim/agentning alohida Telegram guruh IDsi bo‘lishi kerak. Umumiy guruhni ish guruhi sozlamasida biriktiring.');
         assignedChats.add(chatId);
         mappings[employeeId] = chatId;
@@ -593,7 +601,7 @@ export class AttendanceService {
   static monthPenalty(company_id: string, employee_id: string, month: string) {
     const s = this.settings(company_id);
     if (s.penalty.mode === 'RULES') {
-      const items = this.occurrences(company_id, employee_id, month, s);
+      const items = this.occurrences(company_id, employee_id, month, s).map(o => ({ ...o, label: violationLabel(o.type, s.rules || []) }));
       return { mode: 'RULES' as const, total: 0, percent: Math.round(items.reduce((t, o) => t + o.percent, 0) * 100) / 100, items, days: [] as { date: string; late: number; early: number; penalty: number }[] };
     }
     const last = new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).toISOString().slice(0, 10);
