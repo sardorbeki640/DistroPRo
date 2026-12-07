@@ -16,9 +16,8 @@ const DAY_STATUS: Record<string, { label: string; cls: string }> = {
   REVIEW: { label: 'Tekshiruvda', cls: 'bg-amber-100 text-amber-800' },
   EXCUSED: { label: 'Uzrli', cls: 'bg-blue-100 text-blue-800' },
   WAITING: { label: 'Hali boshlamadi', cls: 'bg-neutral-100 text-neutral-600' },
-  OFF: { label: 'Dam olish', cls: 'bg-neutral-100 text-neutral-600' }
-};
-const VIOLATION_TYPES: [string, string][] = [['LATE', 'Kech qolish'], ['ABSENT', 'Ishga chiqmaslik'], ['NASIYA_MISUSE', 'Nasiya pulini ishlatish'], ['TASK_LATE', 'Vazifa bajarilmadi'], ['OTHER', 'Boshqa']];
+  OFF: { label: 'Dam olish', cls: 'bg-neutral-100 text-neutral-600' }};
+const DEFAULT_VIOLATION_TYPES: [string, string][] = [['LATE', 'Kech qolish'], ['ABSENT', 'Ishga chiqmaslik'], ['NASIYA_MISUSE', 'Nasiya pulini ishlatish'], ['TASK_LATE', 'Vazifa bajarilmadi'], ['OTHER', 'Boshqa']];
 const WEEKDAYS = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 
 /** Coordinates from what Google Maps gives: "41.0012, 71.6721", a link with @lat,lng / q=lat,lng / !3dlat!4dlng. */
@@ -155,13 +154,13 @@ const ReportTab: React.FC<{ employees: any[]; isAdmin: boolean; onError: (e: str
 /** The month's violations by the rule book: automatic (lateness, absence) and entered by hand, with their percent. */
 const ViolationsTab: React.FC<{ employees: any[]; isAdmin: boolean; onError: (e: string) => void; onFlash: (t: string) => void }> = ({ employees, isAdmin, onError, onFlash }) => {
   const [month, setMonth] = useState(localToday().slice(0, 7));
-  const [list, setList] = useState<any[]>([]);
+  const [list, setList] = useState<any[]>([]); const [rules, setRules] = useState<any[]>([]);
   const [q, setQ] = useState('');
   const [type, setType] = useState('');
   const [clearing, setClearing] = useState(false);
   const [form, setForm] = useState({ employee_id: '', date: localToday(), type: 'NASIYA_MISUSE', note: '' });
   const load = () => api.attendance.violations(month).then(r => setList(r.violations)).catch(e => onError(e.message));
-  useEffect(() => { load(); }, [month]);
+  useEffect(() => { load(); }, [month]); useEffect(() => { api.attendance.settings().then(r => { const next = r.settings.rules || []; setRules(next); if (!next.some((x: any) => x.type === form.type && x.active)) setForm(current => ({ ...current, type: next.find((x: any) => x.active)?.type || '' })); }).catch(e => onError(e.message)); }, []); const typeOptions = Array.from(new Map([...DEFAULT_VIOLATION_TYPES, ...rules.map(r => [r.type, r.label] as [string, string]), ...list.map(v => [v.type, v.label] as [string, string])]).entries()); const manualTypeOptions = rules.filter(r => r.active).map(r => [r.type, r.label] as [string, string]);
   const visible = list.filter(v => matchesSearch(v, q, ['employee_name', 'note', 'label']) && isPicked(type, v.type));
   const byEmployee = useMemo(() => {
     const m = new Map<string, { name: string; percent: number; count: number }>();
@@ -201,7 +200,7 @@ const ViolationsTab: React.FC<{ employees: any[]; isAdmin: boolean; onError: (e:
           <option value="">Xodim…</option>
           {employees.filter(e => e.status !== 'INACTIVE').map(e => <option key={e.id} value={e.id}>{e.full_name}</option>)}
         </select>
-        <select className={input} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{VIOLATION_TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
+        <select className={input} value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}>{manualTypeOptions.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         <input type="date" className={input} value={form.date} max={localToday()} onChange={e => setForm({ ...form, date: e.target.value })} />
         <input required className={`${input} md:col-span-2`} placeholder="Nima bo‘ldi (masalan: 300 000 so‘m nasiya pulini so‘ramay ishlatdi)" value={form.note} onChange={e => setForm({ ...form, note: e.target.value })} />
         <button className="rounded-lg bg-rose-600 px-3 py-2 font-bold text-white hover:bg-rose-700 md:col-span-6 md:justify-self-end"><Plus className="mr-1 inline h-3.5 w-3.5" />Qoidabuzarlikni yozish</button>
@@ -212,14 +211,14 @@ const ViolationsTab: React.FC<{ employees: any[]; isAdmin: boolean; onError: (e:
       )}
       <TableToolbar
         search={q} onSearch={setQ} searchPlaceholder="Xodim yoki izoh…"
-        selects={[{ label: 'Turi', value: type, onChange: setType, allLabel: 'Barcha turlar', options: VIOLATION_TYPES.map(([value, label]) => ({ value, label })) }]}
+        selects={[{ label: 'Turi', value: type, onChange: setType, allLabel: 'Barcha turlar', options: typeOptions.map(([value, label]) => ({ value, label })) }]}
         count={visible.length}
         onReset={() => { setQ(''); setType(''); }}
         onExport={() => exportTableXlsx({
           fileName: `Qoidabuzarliklar_${month}`, title: `Qoidabuzarliklar — ${month}`,
           columns: [{ header: 'Sana', key: 'date', type: 'date' }, { header: 'Xodim', key: 'employee_name', width: 26 }, { header: 'Turi', key: 'label', width: 22 }, { header: 'Daqiqa', key: 'minutes', type: 'number' }, { header: 'Foiz', key: 'percent', type: 'number', total: true }, { header: 'Manba', key: 'src', width: 12 }, { header: 'Izoh', key: 'note', width: 40 }],
           rows: visible.filter(v => !v.cancelled).map(v => ({ ...v, src: v.source === 'AUTO' ? 'avtomatik' : 'qo‘lda' })),
-          filters: [q && `qidiruv: "${q}"`, type && picked(type).map(x => VIOLATION_TYPES.find(t => t[0] === x)?.[1]).join(', ')]
+          filters: [q && `qidiruv: "${q}"`, type && picked(type).map(x => typeOptions.find(t => t[0] === x)?.[1]).join(', ')]
         })}
       >
         <input type="month" className="h-9 rounded-xl border border-neutral-200 bg-neutral-50 px-3 text-xs" value={month} onChange={e => setMonth(e.target.value)} />
@@ -616,7 +615,7 @@ const SettingsTab: React.FC<{ employees: any[]; onError: (e: string) => void; on
       const r = await api.attendance.saveSettings({
         groups: groups.map(g => ({ ...g, end: g.end || '18:00' })),
         employee_groups: s.employee_groups || {}, employee_methods: s.employee_methods || {},
-        checkin_employee_groups: s.checkin_employee_groups || {}, employee_start_times: s.employee_start_times || {},
+        checkin_employee_groups: Object.fromEntries(Object.entries(s.checkin_employee_groups || {}).filter(([employeeId, chatId]) => employees.some(e => e.id === employeeId && e.status !== 'INACTIVE') && !!chatId)), employee_start_times: s.employee_start_times || {},
         employee_day_start_times: s.employee_day_start_times || {}, agent_links: s.agent_links || {}
       });
       setS(r.settings); onFlash('Ish guruhlari va agent vaqtlari saqlandi.');
@@ -699,7 +698,7 @@ const SettingsTab: React.FC<{ employees: any[]; onError: (e: string) => void; on
 
       {s.penalty.mode === 'RULES' && (
         <div className="lg:col-span-2 space-y-2 rounded-2xl border border-neutral-200 bg-white p-4 text-xs">
-          <h3 className="text-sm font-bold">Qoidalar (foizlar)</h3>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold">Qoidalar (foizlar)</h3><button type="button" onClick={() => { const label = window.prompt('Yangi jarima turining nomi'); if (!label?.trim()) return; const type = `CUSTOM_${Date.now()}`; const percent = 0.5; setS({ ...s, rules: [...(s.rules || []), { type, label: label.trim().slice(0, 120), percent, threshold: 0, percent_after: percent, active: true, excuses_allowed: false }] }); }} className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-2.5 py-1 font-semibold hover:bg-neutral-50"><Plus className="h-3.5 w-3.5" />Yangi jarima turi</button></div>
           <div className="overflow-x-auto">
             <table className="min-w-full">
               <thead className="text-left text-neutral-500"><tr><th className="py-1">Qoidabuzarlik</th><th>Har safar, %</th><th>Masalan, 3 marta</th><th>Uzr qabul qilinadi</th><th>Yoqilgan</th></tr></thead>
