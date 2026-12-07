@@ -774,13 +774,15 @@ export class AttendanceService {
   /** Where violations are posted: work group chats, each employee's own chat (an agent's group), and the chats to choose from. */
   static penaltyPostsView(company_id: string) {
     const s = this.settings(company_id);
-    const names = new Map(db.find('employees', e => e.company_id === company_id).map(e => [e.id, e]));
     return {
       config: s.penalty_posts || { enabled: false, since: '', groups: {}, employees: {} },
       rules_mode: s.penalty.mode === 'RULES',
       ...StaffBotService.groupChats(company_id),
       groups: (s.groups || []).map(g => ({ id: g.id, name: g.name })),
-      employees: this.tracked(company_id, s).map(t => ({ id: t.employee_id, name: names.get(t.employee_id)?.full_name || t.employee_id, position: names.get(t.employee_id)?.position || '', group: this.planOf(s, t.employee_id).group?.name || null }))
+      // Show every active employee so a newly created employee can be assigned a penalty chat
+      // before they have a Face ID profile or work group mapping.
+      employees: db.find('employees', e => e.company_id === company_id && e.status !== 'INACTIVE')
+        .map(e => ({ id: e.id, name: e.full_name || e.id, position: e.position || '', group: this.planOf(s, e.id).group?.name || null }))
     };
   }
 
